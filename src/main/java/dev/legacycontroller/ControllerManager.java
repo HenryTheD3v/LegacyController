@@ -2,6 +2,7 @@ package dev.henry.legacycontroller;
 
 import dev.henry.legacycontroller.mixin.KeyBindingAccessor;
 import dev.henry.legacycontroller.mixin.ScreenInvoker;
+import dev.henry.legacycontroller.mixin.MinecraftClientInvoker;
 import java.util.Locale;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
@@ -165,8 +166,10 @@ public final class ControllerManager {
             KeyBinding.onKeyPressed(attack.legacyController$getCode());
          }
          if (useDown && !lastUseDown) {
-            KeyBindingAccessor use = (KeyBindingAccessor)options.useKey;
-            KeyBinding.onKeyPressed(use.legacyController$getCode());
+            // Call Minecraft's actual right-click interaction routine on the press edge.
+            // Some BTW interaction paths don't honor a synthetic mouse-button queue event,
+            // even though the held use binding still supports eating and continuous use.
+            ((MinecraftClientInvoker)client).legacyController$useAction(1);
          }
          lastAttackDown = attackDown;
          lastUseDown = useDown;
