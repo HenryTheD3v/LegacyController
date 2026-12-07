@@ -28,6 +28,8 @@ public final class ControllerConfig {
    public static int previousSlotButton = 9;
    public static boolean autoMapping = true;
    public static boolean mappingsInitialized = false;
+   // -1 disables an advanced mapping; otherwise this is an index into GameOptions.allKeys.
+   public static int[] advancedButtonActions = new int[17];
 
    private ControllerConfig() {
    }
@@ -73,6 +75,10 @@ public final class ControllerConfig {
       previousSlotButton = parseInt(p, "previousSlotButton", 9);
       autoMapping = Boolean.parseBoolean(p.getProperty("autoMapping", "true"));
       mappingsInitialized = Boolean.parseBoolean(p.getProperty("mappingsInitialized", "false"));
+      advancedButtonActions = new int[17];
+      for (int i = 0; i < advancedButtonActions.length; i++) {
+         advancedButtonActions[i] = parseInt(p, "advancedButton" + i, -1);
+      }
    }
 
    public static void save() {
@@ -99,6 +105,9 @@ public final class ControllerConfig {
       p.setProperty("previousSlotButton", Integer.toString(previousSlotButton));
       p.setProperty("autoMapping", Boolean.toString(autoMapping));
       p.setProperty("mappingsInitialized", Boolean.toString(mappingsInitialized));
+      for (int i = 0; i < advancedButtonActions.length; i++) {
+         p.setProperty("advancedButton" + i, Integer.toString(advancedButtonActions[i]));
+      }
 
       try {
          OutputStream out = new FileOutputStream(FILE);

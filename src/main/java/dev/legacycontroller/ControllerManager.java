@@ -22,6 +22,8 @@ public final class ControllerManager {
    private static float rightY;
    private static boolean lastInventoryDown;
    private static boolean lastPauseDown;
+   private static boolean lastDropDown;
+   private static boolean lastPerspectiveDown;
    private static boolean lastAttackDown;
    private static boolean lastUseDown;
    private static boolean lastChangeSlotDown;
@@ -32,6 +34,7 @@ public final class ControllerManager {
    private static int lastGuiHorizontal;
    private static int guiRepeatTicks;
    private static boolean[] lastButtons = new boolean[0];
+   private static boolean[] lastAdvancedButtons = new boolean[17];
    private static boolean crouchToggled;
    private static boolean lastCrouchButton;
    private static boolean lastMouseLeft;
@@ -101,6 +104,23 @@ public final class ControllerManager {
                virtualMouseX = virtualMouseY = -1.0F;
                lastMouseLeft = lastMouseRight = false;
             }
+            if (client.currentScreen instanceof AdvancedControllerScreen) {
+               int vertical = lastY <= -ControllerConfig.keyboardThreshold ? -1
+                  : lastY >= ControllerConfig.keyboardThreshold ? 1 : 0;
+               boolean navigationChanged = vertical != 0 && vertical != lastGuiVertical;
+               if (navigationChanged) {
+                  ((AdvancedControllerScreen)client.currentScreen).controllerNavigate(vertical);
+                  guiRepeatTicks = 0;
+               } else if (vertical != 0 && ++guiRepeatTicks >= 10) {
+                  ((AdvancedControllerScreen)client.currentScreen).controllerNavigate(vertical);
+                  guiRepeatTicks = 7;
+               } else if (vertical == 0) guiRepeatTicks = 0;
+               lastGuiVertical = vertical;
+               lastGuiHorizontal = 0;
+               boolean activate = button(ControllerConfig.jumpButton);
+               if (activate && !lastGuiActivate) ((AdvancedControllerScreen)client.currentScreen).controllerActivate();
+               lastGuiActivate = activate;
+            }
             if (client.currentScreen instanceof ControllerScreen) {
                int vertical = lastY <= -ControllerConfig.keyboardThreshold ? -1
                   : lastY >= ControllerConfig.keyboardThreshold ? 1 : 0;
@@ -129,6 +149,8 @@ public final class ControllerManager {
             if (back && !lastGuiBack) {
                if (client.currentScreen instanceof ControllerScreen) {
                   ((ControllerScreen)client.currentScreen).controllerBack();
+               } else if (client.currentScreen instanceof AdvancedControllerScreen) {
+                  ((AdvancedControllerScreen)client.currentScreen).controllerBack();
                } else {
                   // Invoke the active screen's actual Escape handler. Individual menus
                   // can override this to save/discard/confirm rather than simply closing.
@@ -191,6 +213,32 @@ public final class ControllerManager {
          lastCrouchButton = crouchButtonDown;
          apply(options.sneakKey, crouchToggled);
 
+         // Bedrock-style utility actions: D-pad Down drops the held stack; D-pad Up
+         // cycles first-person, third-person rear, and third-person front.
+         boolean dropDown = button(12);
+         if (dropDown && !lastDropDown && client.field_3805 != null) {
+            KeyBinding.onKeyPressed(((KeyBindingAccessor)options.dropKey).legacyController$getCode());
+         }
+         lastDropDown = dropDown;
+         boolean perspectiveDown = button(11);
+         if (perspectiveDown && !lastPerspectiveDown) {
+            options.perspective = (options.perspective + 1) % 3;
+         }
+         lastPerspectiveDown = perspectiveDown;
+
+         // Optional advanced mappings: each physical SDL button may invoke any
+         // vanilla GameOptions key binding. Held state and press edges are both sent.
+         for (int i = 0; i < ControllerConfig.advancedButtonActions.length; i++) {
+            int action = ControllerConfig.advancedButtonActions[i];
+            if (action < 0 || action >= options.allKeys.length) continue;
+            KeyBinding mapped = options.allKeys[action];
+            boolean down = button(i);
+            apply(mapped, down);
+            if (down && !lastAdvancedButtons[i]) {
+               KeyBinding.onKeyPressed(((KeyBindingAccessor)mapped).legacyController$getCode());
+            }
+            lastAdvancedButtons[i] = down;
+         }
 
          boolean inventoryDown = button(ControllerConfig.inventoryButton);
          if (inventoryDown && !lastInventoryDown) {

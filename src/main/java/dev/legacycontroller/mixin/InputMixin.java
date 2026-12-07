@@ -3,7 +3,7 @@ package dev.henry.legacycontroller.mixin;
 import dev.henry.legacycontroller.ControllerConfig;
 import dev.henry.legacycontroller.ControllerManager;
 import dev.henry.legacycontroller.InputProcessor;
-import net.minecraft.client.input.Input;
+import net.minecraft.client.input.KeyboardInput;
 import net.minecraft.client.MinecraftClient;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(Input.class)
+@Mixin(KeyboardInput.class)
 public abstract class InputMixin {
    @Shadow
    public float movementSideways;
@@ -24,7 +24,7 @@ public abstract class InputMixin {
 
       MinecraftClient client = MinecraftClient.getInstance();
       boolean singleplayer = client != null && client.isInSingleplayer();
-      float x = ControllerManager.getAnalogX();
+      float x = -ControllerManager.getAnalogX();
       float y = -ControllerManager.getAnalogY();
 
       // Match Controlify's two distinct movement models: keyboard-like input is

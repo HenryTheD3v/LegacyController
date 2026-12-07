@@ -9,7 +9,7 @@ import net.minecraft.client.gui.screen.Screen;
 
 public final class ControllerScreen extends Screen {
    private static final int MODE = 1, SENS_DOWN = 2, SENS_UP = 3, DEAD_DOWN = 4, DEAD_UP = 5,
-      CURVE = 6, JUMP = 10, ATTACK = 11, USE = 12, SNEAK = 13, INVENTORY = 14,
+      CURVE = 6, ADVANCED = 7, JUMP = 10, ATTACK = 11, USE = 12, SNEAK = 13, INVENTORY = 14,
       CHANGE_SLOT = 15, PREVIOUS_SLOT = 16, SMOOTH_DOWN = 20, SMOOTH_UP = 21, DONE = 99;
    private static int captureTarget = -1;
    private int focusedIndex;
@@ -30,6 +30,7 @@ public final class ControllerScreen extends Screen {
       rows.add(new Entry(DEAD_DOWN, "Deadzone -   (" + String.format(Locale.ROOT, "%.2f", ControllerConfig.deadzone) + ")"));
       rows.add(new Entry(DEAD_UP, "Deadzone +"));
       rows.add(new Entry(CURVE, "Look curve: " + ControllerManager.curveName()));
+      rows.add(new Entry(ADVANCED, "Advanced Menu >"));
       rows.add(new Entry(JUMP, mappingLabel("Jump / select (Cross)", ControllerConfig.jumpButton, JUMP)));
       rows.add(new Entry(ATTACK, mappingLabel("Attack / break (R2)", ControllerConfig.attackButton, ATTACK)));
       rows.add(new Entry(USE, mappingLabel("Use / place (L2)", ControllerConfig.useButton, USE)));
@@ -143,6 +144,9 @@ public final class ControllerScreen extends Screen {
          case SMOOTH_DOWN: ControllerConfig.cameraSmoothing = Math.max(0.05F, ControllerConfig.cameraSmoothing - 0.05F); break;
          case SMOOTH_UP: ControllerConfig.cameraSmoothing = Math.min(1.0F, ControllerConfig.cameraSmoothing + 0.05F); break;
          case CURVE: ControllerConfig.inputCurve = (ControllerConfig.inputCurve + 1) % 6; break;
+         case ADVANCED:
+            MinecraftClient.getInstance().setScreen(new AdvancedControllerScreen(this));
+            return;
          case JUMP: case ATTACK: case USE: case SNEAK: case INVENTORY: case CHANGE_SLOT: case PREVIOUS_SLOT:
             captureTarget = button.id;
             break;
