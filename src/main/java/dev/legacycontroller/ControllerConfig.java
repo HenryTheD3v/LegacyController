@@ -27,6 +27,7 @@ public final class ControllerConfig {
    public static int changeSlotButton = 10;
    public static int previousSlotButton = 9;
    public static boolean autoMapping = true;
+   public static boolean mappingsInitialized = false;
 
    private ControllerConfig() {
    }
@@ -71,6 +72,7 @@ public final class ControllerConfig {
       changeSlotButton = parseInt(p, "changeSlotButton", 10);
       previousSlotButton = parseInt(p, "previousSlotButton", 9);
       autoMapping = Boolean.parseBoolean(p.getProperty("autoMapping", "true"));
+      mappingsInitialized = Boolean.parseBoolean(p.getProperty("mappingsInitialized", "false"));
    }
 
    public static void save() {
@@ -96,6 +98,7 @@ public final class ControllerConfig {
       p.setProperty("changeSlotButton", Integer.toString(changeSlotButton));
       p.setProperty("previousSlotButton", Integer.toString(previousSlotButton));
       p.setProperty("autoMapping", Boolean.toString(autoMapping));
+      p.setProperty("mappingsInitialized", Boolean.toString(mappingsInitialized));
 
       try {
          OutputStream out = new FileOutputStream(FILE);

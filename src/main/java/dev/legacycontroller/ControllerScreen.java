@@ -97,6 +97,7 @@ public final class ControllerScreen extends Screen {
       }
       captureTarget = -1;
       captureLabel = "";
+      ControllerConfig.mappingsInitialized = true;
       ControllerConfig.save();
       MinecraftClient client = MinecraftClient.getInstance();
       if (client != null && client.currentScreen instanceof ControllerScreen) {

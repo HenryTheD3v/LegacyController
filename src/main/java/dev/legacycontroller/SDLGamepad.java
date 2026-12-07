@@ -120,16 +120,17 @@ public final class SDLGamepad {
          active = new Controller(handle, i, name);
          System.out.println("[Legacy Controller] SDL3 gamepad detected: " + name
             + " | SDL mapping: standardized gamepad axes/buttons");
-         if (ControllerConfig.autoMapping) {
-            // SDL's logical layout is standardized regardless of the physical device:
-            // Cross/A jump, Square/X attack, Circle/B use, R3 toggles crouch,
-            // L3 is the held sprint modifier, Options/Start opens inventory.
+         if (ControllerConfig.autoMapping && !ControllerConfig.mappingsInitialized) {
+            // Standard PS4/Xbox-style gameplay: Cross jump, R2 attack, L2 use/place,
+            // R3 crouch toggle, L3 sprint, Options opens inventory. Trigger axes are
+            // exposed as logical buttons 15/16 by this backend.
             ControllerConfig.jumpButton = SDL_CONTROLLER_BUTTON_A;
-            ControllerConfig.attackButton = SDL_CONTROLLER_BUTTON_X;
-            ControllerConfig.useButton = SDL_CONTROLLER_BUTTON_B;
+            ControllerConfig.attackButton = 16;
+            ControllerConfig.useButton = 15;
             ControllerConfig.sneakButton = SDL_CONTROLLER_BUTTON_RIGHTSTICK;
             ControllerConfig.sprintButton = SDL_CONTROLLER_BUTTON_LEFTSTICK;
             ControllerConfig.inventoryButton = SDL_CONTROLLER_BUTTON_START;
+            ControllerConfig.mappingsInitialized = true;
             ControllerConfig.save();
          }
          return;

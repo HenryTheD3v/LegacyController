@@ -208,25 +208,16 @@ public final class ControllerManager {
             }
             if (localPlayer != null) {
                localPlayer.setSprinting(button(ControllerConfig.sprintButton));
-               // Controlify-style selectable signed input curves. All curves preserve
-               // sign, so pushing left/up never reverses direction after processing.
-               float[] curvedLook = InputProcessor.curveVector(rightX, rightY, ControllerConfig.inputCurve);
-               // SDL sticks can report tiny fluctuations even inside the nominal deadzone.
-               // Gate residual noise and use a gentler low-pass filter to avoid camera shake.
-               if (Math.abs(curvedLook[0]) < 0.025F) curvedLook[0] = 0.0F;
-               if (Math.abs(curvedLook[1]) < 0.025F) curvedLook[1] = 0.0F;
-               float smoothing = InputProcessor.clamp(ControllerConfig.cameraSmoothing * 0.25F, 0.04F, 0.25F);
-               smoothLookX += (curvedLook[0] - smoothLookX) * smoothing;
-               smoothLookY += (curvedLook[1] - smoothLookY) * smoothing;
-               if (curvedLook[0] == 0.0F && Math.abs(smoothLookX) < 0.008F) smoothLookX = 0.0F;
-               if (curvedLook[1] == 0.0F && Math.abs(smoothLookY) < 0.008F) smoothLookY = 0.0F;
-               // 8 degrees/tick made the camera far too sensitive and amplified tiny input changes.
-               float turnSpeed = 2.5F * ControllerConfig.sensitivity;
-               localPlayer.yaw += smoothLookX * turnSpeed;
-               // SDL's logical Y axis is negative when pushed up; Minecraft pitch
-               // increases when looking down, so preserve the tested positive-down sign.
-               localPlayer.pitch = Math.max(-90.0F, Math.min(90.0F,
-                  localPlayer.pitch + smoothLookY * turnSpeed));
+               // Do not low-pass-filter look input: the filter introduced a visible
+               // inertial tail after release and made camera response feel delayed.
+               // SDL's radial deadzone has already removed resting-stick noise. Use
+               // Minecraft's own rotation helper so previous/current rotations stay in sync.
+               float[] look = InputProcessor.curveVector(rightX, rightY, ControllerConfig.inputCurve);
+               float turnSpeed = 24.0F * ControllerConfig.sensitivity;
+               if (look[0] != 0.0F || look[1] != 0.0F) {
+                  localPlayer.increaseTransforms(look[0] * turnSpeed, -look[1] * turnSpeed);
+               }
+               smoothLookX = smoothLookY = 0.0F;
             }
          }
       } catch (Throwable t) {
