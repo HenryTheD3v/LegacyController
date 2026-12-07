@@ -196,28 +196,15 @@ public final class ControllerManager {
          }
          lastPreviousSlotDown = previousSlotDown;
 
-         // Change the local player's view directly. Moving the OS cursor does not
-         // generate useful mouse deltas while LWJGL has grabbed the mouse.
+         // Keep held sprint in the normal input tick. Camera rotation is applied in a
+         // separate TAIL injection after the player tick, so Minecraft's prevYaw/prevPitch
+         // remain the prior frame's angles and rendering can interpolate smoothly.
          if (client.world != null) {
-            PlayerEntity localPlayer = null;
             for (Object entity : client.world.playerEntities) {
                if (entity instanceof ClientPlayerEntity) {
-                  localPlayer = (PlayerEntity)entity;
+                  ((PlayerEntity)entity).setSprinting(button(ControllerConfig.sprintButton));
                   break;
                }
-            }
-            if (localPlayer != null) {
-               localPlayer.setSprinting(button(ControllerConfig.sprintButton));
-               // Do not low-pass-filter look input: the filter introduced a visible
-               // inertial tail after release and made camera response feel delayed.
-               // SDL's radial deadzone has already removed resting-stick noise. Use
-               // Minecraft's own rotation helper so previous/current rotations stay in sync.
-               float[] look = InputProcessor.curveVector(rightX, rightY, ControllerConfig.inputCurve);
-               float turnSpeed = 24.0F * ControllerConfig.sensitivity;
-               if (look[0] != 0.0F || look[1] != 0.0F) {
-                  localPlayer.increaseTransforms(look[0] * turnSpeed, -look[1] * turnSpeed);
-               }
-               smoothLookX = smoothLookY = 0.0F;
             }
          }
       } catch (Throwable t) {
@@ -236,6 +223,25 @@ public final class ControllerManager {
          guiRepeatTicks = 0;
          warned = false;
       }
+   }
+
+   public static void tickCamera(MinecraftClient client) {
+      if (!initialized || controller == null || client == null || client.currentScreen != null || client.world == null) return;
+      PlayerEntity localPlayer = null;
+      for (Object entity : client.world.playerEntities) {
+         if (entity instanceof ClientPlayerEntity) {
+            localPlayer = (PlayerEntity)entity;
+            break;
+         }
+      }
+      if (localPlayer == null) return;
+      // radialDeadzone() returns exact zero inside the configured deadzone. Apply
+      // the current stick sample directly: no spring/lerp, so motion stops immediately.
+      float[] look = InputProcessor.curveVector(rightX, rightY, ControllerConfig.inputCurve);
+      float turnSpeed = 4.0F * ControllerConfig.sensitivity;
+      if (look[0] != 0.0F) localPlayer.yaw += look[0] * turnSpeed;
+      if (look[1] != 0.0F) localPlayer.pitch = Math.max(-90.0F, Math.min(90.0F,
+         localPlayer.pitch + look[1] * turnSpeed));
    }
 
    private static void tickVirtualMouse(MinecraftClient client) {

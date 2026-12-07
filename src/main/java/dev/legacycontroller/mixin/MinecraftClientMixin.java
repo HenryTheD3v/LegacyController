@@ -23,6 +23,11 @@ public abstract class MinecraftClientMixin {
    @Shadow
    public abstract void setScreen(Screen var1);
 
+   @Inject(method = "tick()V", at = @At("TAIL"))
+   private void legacyController$cameraTick(CallbackInfo ci) {
+      ControllerManager.tickCamera((MinecraftClient)(Object)this);
+   }
+
    @Inject(method = "tick()V", at = @At("HEAD"))
    private void legacyController$tick(CallbackInfo ci) {
       boolean down = Keyboard.isKeyDown(66);
