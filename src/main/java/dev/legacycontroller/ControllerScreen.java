@@ -67,9 +67,26 @@ public final class ControllerScreen extends Screen {
       List<Entry> rows = entries();
       if (rows.isEmpty()) return;
       focusedIndex = (focusedIndex + direction + rows.size()) % rows.size();
+      keepFocusedRowVisible(rows.size());
+      init();
+   }
+
+   private void keepFocusedRowVisible(int rowCount) {
+      int maxOffset = Math.max(0, rowCount - VISIBLE_ROWS);
       if (focusedIndex < scrollOffset) scrollOffset = focusedIndex;
       if (focusedIndex >= scrollOffset + VISIBLE_ROWS) scrollOffset = focusedIndex - VISIBLE_ROWS + 1;
+      scrollOffset = Math.max(0, Math.min(scrollOffset, maxOffset));
+   }
+
+   // Mouse-wheel scrolling shares the same offset as controller navigation.
+   public boolean mouseScrolled(int mouseX, int mouseY, int amount) {
+      if (amount == 0) return false;
+      List<Entry> rows = entries();
+      scrollOffset = Math.max(0, Math.min(rows.size() - VISIBLE_ROWS,
+         scrollOffset - (amount > 0 ? 1 : -1)));
+      focusedIndex = Math.max(scrollOffset, Math.min(focusedIndex, scrollOffset + VISIBLE_ROWS - 1));
       init();
+      return true;
    }
 
    public void controllerActivate() {

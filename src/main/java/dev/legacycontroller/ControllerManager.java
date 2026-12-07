@@ -5,6 +5,7 @@ import dev.henry.legacycontroller.mixin.ScreenInvoker;
 import dev.henry.legacycontroller.mixin.MinecraftClientInvoker;
 import java.util.Locale;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.GameMenuScreen;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.option.GameOptions;
 import net.minecraft.entity.player.ClientPlayerEntity;
@@ -20,6 +21,7 @@ public final class ControllerManager {
    private static float rightX;
    private static float rightY;
    private static boolean lastInventoryDown;
+   private static boolean lastPauseDown;
    private static boolean lastAttackDown;
    private static boolean lastUseDown;
    private static boolean lastChangeSlotDown;
@@ -136,6 +138,17 @@ public final class ControllerManager {
             lastGuiBack = back;
             return;
          }
+         // Options/Start opens the pause menu only from gameplay. Inventory remains
+         // bound to the separate inventory action (Triangle) below; never route one
+         // action through the other screen.
+         boolean pauseDown = button(6);
+         if (pauseDown && !lastPauseDown) {
+            lastPauseDown = pauseDown;
+            client.setScreen(new GameMenuScreen());
+            return;
+         }
+         lastPauseDown = pauseDown;
+
          if (client.options == null) return;
          GameOptions options = client.options;
 
