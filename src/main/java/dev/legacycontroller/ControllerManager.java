@@ -1,6 +1,7 @@
 package dev.henry.legacycontroller;
 
 import dev.henry.legacycontroller.mixin.KeyBindingAccessor;
+import dev.henry.legacycontroller.mixin.ScreenInvoker;
 import java.util.Locale;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
@@ -36,6 +37,7 @@ public final class ControllerManager {
    private static float smoothLookY;
    private static float virtualMouseX = -1.0F;
    private static float virtualMouseY = -1.0F;
+   private static long virtualMousePressTime;
 
    private ControllerManager() {}
 
@@ -125,7 +127,9 @@ public final class ControllerManager {
                if (client.currentScreen instanceof ControllerScreen) {
                   ((ControllerScreen)client.currentScreen).controllerBack();
                } else {
-                  client.setScreen(null);
+                  // Invoke the active screen's actual Escape handler. Individual menus
+                  // can override this to save/discard/confirm rather than simply closing.
+                  ((ScreenInvoker)client.currentScreen).legacyController$keyPressed((char)0, 1);
                }
             }
             lastGuiBack = back;
@@ -204,12 +208,17 @@ public final class ControllerManager {
                // Controlify-style selectable signed input curves. All curves preserve
                // sign, so pushing left/up never reverses direction after processing.
                float[] curvedLook = InputProcessor.curveVector(rightX, rightY, ControllerConfig.inputCurve);
-               float smoothing = InputProcessor.clamp(ControllerConfig.cameraSmoothing, 0.05F, 1.0F);
+               // SDL sticks can report tiny fluctuations even inside the nominal deadzone.
+               // Gate residual noise and use a gentler low-pass filter to avoid camera shake.
+               if (Math.abs(curvedLook[0]) < 0.025F) curvedLook[0] = 0.0F;
+               if (Math.abs(curvedLook[1]) < 0.025F) curvedLook[1] = 0.0F;
+               float smoothing = InputProcessor.clamp(ControllerConfig.cameraSmoothing * 0.25F, 0.04F, 0.25F);
                smoothLookX += (curvedLook[0] - smoothLookX) * smoothing;
                smoothLookY += (curvedLook[1] - smoothLookY) * smoothing;
-               if (Math.abs(smoothLookX) < 0.0005F) smoothLookX = 0.0F;
-               if (Math.abs(smoothLookY) < 0.0005F) smoothLookY = 0.0F;
-               float turnSpeed = 8.0F * ControllerConfig.sensitivity;
+               if (curvedLook[0] == 0.0F && Math.abs(smoothLookX) < 0.008F) smoothLookX = 0.0F;
+               if (curvedLook[1] == 0.0F && Math.abs(smoothLookY) < 0.008F) smoothLookY = 0.0F;
+               // 8 degrees/tick made the camera far too sensitive and amplified tiny input changes.
+               float turnSpeed = 2.5F * ControllerConfig.sensitivity;
                localPlayer.yaw += smoothLookX * turnSpeed;
                // SDL's logical Y axis is negative when pushed up; Minecraft pitch
                // increases when looking down, so preserve the tested positive-down sign.
@@ -249,35 +258,44 @@ public final class ControllerManager {
       virtualMouseY = InputProcessor.clamp(virtualMouseY, 0.0F, Math.max(0.0F, client.currentScreen.height - 1.0F));
       boolean left = button(0); // A/Cross = primary virtual-mouse click, independent of jump remapping
       boolean right = button(15); // L2 = secondary click
-      if (left && !lastMouseLeft) invokeMouse(client.currentScreen, "mouseClicked", 0);
+      if (left && !lastMouseLeft) {
+         virtualMousePressTime = System.currentTimeMillis();
+         invokeMouse(client.currentScreen, "mouseClicked", 0);
+      } else if (left) {
+         invokeMouseDragged(client.currentScreen, 0);
+      }
       if (!left && lastMouseLeft) invokeMouse(client.currentScreen, "mouseReleased", 0);
-      if (right && !lastMouseRight) invokeMouse(client.currentScreen, "mouseClicked", 1);
+      if (right && !lastMouseRight) {
+         virtualMousePressTime = System.currentTimeMillis();
+         invokeMouse(client.currentScreen, "mouseClicked", 1);
+      } else if (right) {
+         invokeMouseDragged(client.currentScreen, 1);
+      }
       if (!right && lastMouseRight) invokeMouse(client.currentScreen, "mouseReleased", 1);
       lastMouseLeft = left;
       lastMouseRight = right;
    }
 
    private static void invokeMouse(Object screen, String methodName, int button) {
+      if (!(screen instanceof ScreenInvoker)) return;
+      ScreenInvoker invoker = (ScreenInvoker)screen;
+      int x = Math.round(virtualMouseX);
+      int y = Math.round(virtualMouseY);
       try {
-         java.lang.reflect.Method method = null;
-         Class<?> type = screen.getClass();
-         while (type != null && method == null) {
-            for (java.lang.reflect.Method candidate : type.getDeclaredMethods()) {
-               Class<?>[] args = candidate.getParameterTypes();
-               if (candidate.getName().equals(methodName) && args.length == 3
-                     && args[0] == int.class && args[1] == int.class && args[2] == int.class) {
-                  method = candidate;
-                  break;
-               }
-            }
-            type = type.getSuperclass();
-         }
-         if (method != null) {
-            method.setAccessible(true);
-            method.invoke(screen, Math.round(virtualMouseX), Math.round(virtualMouseY), button);
-         }
+         if ("mouseClicked".equals(methodName)) invoker.legacyController$mouseClicked(x, y, button);
+         else if ("mouseReleased".equals(methodName)) invoker.legacyController$mouseReleased(x, y, button);
       } catch (Throwable t) {
          if (!warned) System.err.println("[Legacy Controller] Virtual mouse event failed: " + t);
+      }
+   }
+
+   private static void invokeMouseDragged(Object screen, int button) {
+      if (!(screen instanceof ScreenInvoker)) return;
+      try {
+         ((ScreenInvoker)screen).legacyController$mouseDragged(Math.round(virtualMouseX),
+            Math.round(virtualMouseY), button, Math.max(0L, System.currentTimeMillis() - virtualMousePressTime));
+      } catch (Throwable t) {
+         if (!warned) System.err.println("[Legacy Controller] Virtual mouse drag failed: " + t);
       }
    }
 
