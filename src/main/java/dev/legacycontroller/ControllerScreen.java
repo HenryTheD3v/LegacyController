@@ -143,6 +143,11 @@ public final class ControllerScreen extends Screen {
    public void render(int mouseX, int mouseY, float tickDelta) {
       this.renderBackground();
       super.render(mouseX, mouseY, tickDelta);
+      int selectedLocal = focusedIndex - scrollOffset;
+      if (selectedLocal >= 0 && selectedLocal < this.buttons.size()) {
+         ButtonWidget selected = (ButtonWidget)this.buttons.get(selectedLocal);
+         this.textRenderer.draw(">", selected.x - 10, selected.y + 6, 16776960);
+      }
       this.textRenderer.draw("Controller Controls", this.width / 2 - 62, 12, 16777215);
       this.textRenderer.draw("Sensitivity: " + String.format(Locale.ROOT, "%.1f", ControllerConfig.sensitivity)
             + "   Deadzone: " + String.format(Locale.ROOT, "%.2f", ControllerConfig.deadzone),
