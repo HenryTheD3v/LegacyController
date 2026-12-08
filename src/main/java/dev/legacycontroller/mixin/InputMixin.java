@@ -6,17 +6,12 @@ import dev.henry.legacycontroller.InputProcessor;
 import net.minecraft.client.input.KeyboardInput;
 import net.minecraft.client.MinecraftClient;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(KeyboardInput.class)
 public abstract class InputMixin {
-   @Shadow
-   public float movementSideways;
-   @Shadow
-   public float movementForward;
 
    @Inject(method = "tick()V", at = @At("TAIL"))
    private void legacyController$analogMovement(CallbackInfo ci) {
@@ -35,8 +30,9 @@ public abstract class InputMixin {
          // Dual-input behavior: combine controller and keyboard vectors even when one
          // source is idle. Limit, do not normalize, so partial stick deflection remains
          // a real walking-speed input just like Controlify's analogue movement.
-         x += this.movementSideways;
-         y += this.movementForward;
+         InputAccessor input = (InputAccessor)(Object)this;
+         x += input.legacyController$getMovementSideways();
+         y += input.legacyController$getMovementForward();
          float[] limited = InputProcessor.limitVector(x, y);
          x = limited[0];
          y = limited[1];
@@ -45,8 +41,8 @@ public abstract class InputMixin {
             x /= magnitude;
             y /= magnitude;
          }
-         this.movementSideways = x;
-         this.movementForward = y;
+         input.legacyController$setMovementSideways(x);
+         input.legacyController$setMovementForward(y);
       }
    }
 }

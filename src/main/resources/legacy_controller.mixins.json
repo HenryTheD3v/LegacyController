@@ -8,6 +8,7 @@
     "GameMenuScreenMixin",
     "KeyBindingAccessor",
     "InputMixin",
+    "InputAccessor",
     "ScreenMixin",
     "ScreenInvoker",
     "MinecraftClientInvoker"
